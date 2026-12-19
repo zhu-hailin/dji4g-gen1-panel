@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$OutputDirectory = 'dist', [string]$LocalDriverDirectory, [string]$BinaryDirectory)
+param([string]$OutputDirectory = 'dist', [string]$LocalDriverDirectory, [string]$BinaryDirectory, [switch]$Tauri)
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $binaryRoot = if ($BinaryDirectory) { (Resolve-Path -LiteralPath $BinaryDirectory).Path } else { Join-Path $repoRoot 'target/x86_64-pc-windows-msvc/release' }
@@ -11,11 +11,13 @@ if (Test-Path -LiteralPath $archive) { throw 'Portable archive already exists; u
 $staging = Join-Path $output ('portable-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging | Out-Null
 foreach ($name in @('dji4g-panel.exe','dji4g-helper.exe','dji4g-updater.exe')) {
-    $binary = Join-Path $binaryRoot $name
-    if (!(Test-Path -LiteralPath $binary)) { throw "Missing release binary: $name" }
-    Copy-Item -LiteralPath $binary -Destination $staging
+    $sourceName = if ($Tauri -and $name -eq 'dji4g-panel.exe') { 'dji4g-tauri.exe' } else { $name }
+    $binary = Join-Path $binaryRoot $sourceName
+    if (!(Test-Path -LiteralPath $binary)) { throw "Missing release binary: $sourceName" }
+    Copy-Item -LiteralPath $binary -Destination (Join-Path $staging $name)
 }
-Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/使用说明.txt') -Destination $staging
+$instructions = if ($Tauri) { 'docs/Tauri使用说明.txt' } else { 'docs/使用说明.txt' }
+Copy-Item -LiteralPath (Join-Path $repoRoot $instructions) -Destination (Join-Path $staging '使用说明.txt')
 Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE-MIT'),(Join-Path $repoRoot 'LICENSE-APACHE') -Destination $staging
 Copy-Item -LiteralPath (Join-Path $repoRoot 'docs/THIRD-PARTY-NOTICES.txt') -Destination $staging
 if ($LocalDriverDirectory) {

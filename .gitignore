@@ -11,3 +11,6 @@
 *.cer
 *.pfx
 /target-rel2/
+/apps/tauri/node_modules/
+/apps/tauri/dist/
+/apps/tauri/src-tauri/gen/

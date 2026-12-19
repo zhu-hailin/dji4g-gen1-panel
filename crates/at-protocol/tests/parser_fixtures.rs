@@ -751,12 +751,24 @@ fn cnum_more_than_sixteen_lines_fails_at_the_final_ok_gate() {
 }
 
 #[test]
-fn iccid_non_digit_line_fails_closed_at_the_streaming_boundary() {
+fn iccid_embedded_f_survives_the_streaming_boundary() {
+    let mut parser = StreamingParser::new(EPOCH, AtCommand::Iccid);
+    let response = one_response(
+        parser
+            .push(b"+QCCID: 898601F23456F7890123\r\nOK\r\n")
+            .expect("Quectel identifier"),
+    );
+    assert_eq!(response.lines, ["+QCCID: 898601F23456F7890123"]);
+    assert_eq!(response.final_code, AtFinalCode::Ok);
+}
+
+#[test]
+fn iccid_hyphenated_line_fails_closed_at_the_streaming_boundary() {
     let mut parser = StreamingParser::new(EPOCH, AtCommand::Iccid);
     assert_eq!(
         parser
             .push(b"+QCCID: 8986-0123\r\nOK\r\n")
-            .expect_err("non-digit ICCID must fail closed")
+            .expect_err("hyphenated ICCID must fail closed")
             .kind,
         ProtocolErrorKind::WrongPortData
     );

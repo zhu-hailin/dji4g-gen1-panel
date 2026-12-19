@@ -33,6 +33,30 @@ jobs:
         with:
           shared-key: windows-x64
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/tauri/package-lock.json
+
+      - name: Install locked frontend dependencies
+        working-directory: apps/tauri
+        run: npm ci --no-audit --no-fund
+
+      - name: Test frontend
+        working-directory: apps/tauri
+        run: npm test
+
+      - name: Build Tauri frontend
+        working-directory: apps/tauri
+        run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tauri-frontend
+          path: apps/tauri/dist/
+          if-no-files-found: error
+
       - name: rustfmt (check)
         run: cargo fmt --all -- --check
 
@@ -50,7 +74,7 @@ jobs:
           ./packaging/scripts/test-driver-plan.ps1
 
       - name: release build
-        run: cargo build --workspace --release --locked --target ${{ env.TARGET }}
+        run: cargo build --workspace --release --locked --features dji4g-tauri/custom-protocol --target ${{ env.TARGET }}
 
       # Dependency license / advisory / ban / source gate. cargo-deny is provided by the action, so
       # this is a hard gate in CI (locally it may be Environment-blocked if the tool is absent).
@@ -108,6 +132,11 @@ jobs:
         with:
           shared-key: windows-x64
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: tauri-frontend
+          path: apps/tauri/dist
+
       # Validates the packaging plan and asset generation without needing the Windows SDK.
       - name: portable updater packaging regression
         shell: pwsh
@@ -121,7 +150,7 @@ jobs:
       # SHA-256 release manifest. Never signs and never installs a certificate.
       - name: build unsigned MSIX candidate
         shell: pwsh
-        run: ./packaging/scripts/build-msix.ps1
+        run: ./packaging/scripts/build-msix.ps1 -Tauri
 
       # Fails closed on a missing file, wrong hash, wrong package identity, or an unexpected/debug
       # binary inside the package.
@@ -144,7 +173,11 @@ jobs:
 
       - name: build and verify portable ZIP
         shell: pwsh
-        run: ./packaging/scripts/build-portable.ps1
+        run: ./packaging/scripts/build-portable.ps1 -Tauri
+
+      - name: Verify Tauri version and binaries in both packages
+        shell: pwsh
+        run: ./packaging/scripts/verify-tauri.ps1
 
       - name: publish versioned release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -155,7 +188,12 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"').Matches[0].Groups[1].Value
           $tag = "v$version"
-          $assets = Get-ChildItem dist -File | Where-Object { $_.Extension -in '.zip', '.msix', '.sha256', '.json' } | ForEach-Object { $_.FullName }
+          $msix = "dist/Dji4GPanel-$version.0-unsigned-development-only.msix"
+          $portable = 'dist/dji4g-panel-windows-x64-portable.zip'
+          $assets = @($msix, "$msix.sha256", $portable, "$portable.sha256", 'dist/release-manifest.json')
+          foreach ($file in $assets) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing release asset: $file" }
+          }
           gh release view $tag --repo '${{ github.repository }}' --json tagName *> $null
           if ($LASTEXITCODE -eq 0) {
             # Permit packaging/documentation corrections and the named cfg(test)-only module.

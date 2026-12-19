@@ -265,10 +265,10 @@ pub(super) fn paint(ui: &mut Ui, history: &RateHistory, language: Language) {
             } else if let Some(&point) = points.first() {
                 series.circle_filled(point, 2.5, color);
             }
-            if run.last().is_some_and(|p| p.0 == latest) {
-                if let Some(&point) = points.last() {
-                    series.circle_filled(point, 3.5, color);
-                }
+            if run.last().is_some_and(|p| p.0 == latest)
+                && let Some(&point) = points.last()
+            {
+                series.circle_filled(point, 3.5, color);
             }
         }
     }

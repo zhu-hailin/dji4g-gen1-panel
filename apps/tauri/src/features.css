@@ -1,0 +1,10 @@
+.extra-controls,.telemetry{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;font-size:13px}
+.extra-controls select,.extra-controls input:not([type=checkbox]){border:1px solid var(--border);color:inherit;background:var(--surface);padding:7px;border-radius:6px}
+.telemetry article{flex:1 1 200px;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:14px}
+.telemetry article div{display:flex;justify-content:space-between}
+.telemetry svg{width:100%;display:block;color:var(--accent,#3277d7)}
+.telemetry small{color:var(--muted);font-variant-numeric:tabular-nums}
+.section details summary{cursor:pointer;font-weight:600;padding:10px 0}
+.section p{overflow-wrap:anywhere}
+.sms-toolbar,.sms-toolbar .segmented{flex-wrap:wrap}
+.sms-toolbar .segmented button{white-space:nowrap}

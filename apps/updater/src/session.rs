@@ -182,10 +182,10 @@ pub fn run(args: &Arguments) -> Result<(), UpdateError> {
             // Retain only this updater's transaction directory. Never enumerate user data.
             let retained = transaction.keep();
             let mut message = format!("{error}; transaction retained at {}", retained.display());
-            if !error.0.starts_with("RECOVERY_REQUIRED:") {
-                if let Err(restart) = process::start_panel(&install, None) {
-                    message.push_str(&format!("; OLD_PANEL_RESTART_FAILED: {restart}"));
-                }
+            if !error.0.starts_with("RECOVERY_REQUIRED:")
+                && let Err(restart) = process::start_panel(&install, None)
+            {
+                message.push_str(&format!("; OLD_PANEL_RESTART_FAILED: {restart}"));
             }
             Err(invalid(message))
         }

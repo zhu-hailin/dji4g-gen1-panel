@@ -187,25 +187,84 @@ pub fn select_source_profile_index(
     target_adapter_id: &str,
     profiles: &[ProfileDescriptor],
 ) -> Result<usize, PlatformError> {
+    select_with_connectivity(target_adapter_id, profiles, |_| Ok(false))
+}
+
+fn select_with_connectivity(
+    target_adapter_id: &str,
+    profiles: &[ProfileDescriptor],
+    connected: impl Fn(usize) -> Result<bool, PlatformError>,
+) -> Result<usize, PlatformError> {
     let target = parse_profile_guid(target_adapter_id, "hotspot:target_adapter_id_invalid")?;
-    let mut selected = None;
+    let mut matches = Vec::new();
     for profile in profiles {
         let candidate =
             parse_profile_guid(&profile.adapter_id, "hotspot:profile_adapter_id_invalid")?;
         if candidate == target {
-            if selected.is_some() {
-                return Err(PlatformError {
-                    code: "hotspot:source_profile_ambiguous",
-                    os_code: None,
-                });
-            }
-            selected = Some(profile.ordinal);
+            matches.push(profile.ordinal);
         }
     }
-    selected.ok_or(PlatformError {
-        code: "hotspot:source_profile_unavailable",
+    match matches.as_slice() {
+        [] => {
+            return Err(PlatformError {
+                code: "hotspot:source_profile_unavailable",
+                os_code: None,
+            });
+        }
+        [only] => return Ok(*only),
+        _ => {}
+    }
+    // WWAN can retain disconnected profiles on the same adapter. Never break ties by order.
+    let ambiguous = || PlatformError {
+        code: "hotspot:source_profile_ambiguous",
         os_code: None,
-    })
+    };
+    let mut selected = None;
+    for ordinal in matches {
+        if connected(ordinal)? && selected.replace(ordinal).is_some() {
+            return Err(ambiguous());
+        }
+    }
+    selected.ok_or_else(ambiguous)
+}
+
+#[test]
+fn duplicate_wwan_profiles_require_one_confirmed_connection() {
+    let id = "a0000000-0000-0000-0000-000000000001";
+    let profiles = [id, "b0000000-0000-0000-0000-000000000001", id, id]
+        .into_iter()
+        .enumerate()
+        .map(|(ordinal, adapter_id)| ProfileDescriptor {
+            ordinal,
+            adapter_id: adapter_id.into(),
+        })
+        .collect::<Vec<_>>();
+    let pick = |active: &[usize]| {
+        select_with_connectivity(id, &profiles, |i| {
+            assert_ne!(i, 1);
+            Ok(active.contains(&i))
+        })
+    };
+    for i in [0, 2, 3] {
+        assert_eq!(pick(&[i]).unwrap(), i);
+    }
+    for active in [&[][..], &[0, 3]] {
+        assert_eq!(
+            pick(active).unwrap_err().code,
+            "hotspot:source_profile_ambiguous"
+        );
+    }
+    assert!(
+        select_with_connectivity(id, &profiles, |i| if i == 3 {
+            Err(PlatformError {
+                code: "probe_failed",
+                os_code: None,
+            })
+        } else {
+            Ok(i == 0)
+        })
+        .is_err()
+    );
 }
 
 /// Parse a WinRT GUID in either its `xxxxxxxx-xxxx-...` or `{xxxxxxxx-xxxx-...}` form.
@@ -648,7 +707,23 @@ mod native {
             .iter()
             .map(|profile| profile.descriptor.clone())
             .collect();
-        let ordinal = select_source_profile_index(&adapter.guid_string(), &descriptors)?;
+        let ordinal = select_with_connectivity(&adapter.guid_string(), &descriptors, |i| {
+            use windows::Networking::Connectivity::NetworkConnectivityLevel as Level;
+            let level = profiles[i]
+                .profile
+                .GetNetworkConnectivityLevel()
+                .map_err(|error| map_hresult(error.code().0 as u32, "profile_connectivity"))?;
+            match level {
+                Level::None => Ok(false),
+                Level::LocalAccess | Level::ConstrainedInternetAccess | Level::InternetAccess => {
+                    Ok(true)
+                }
+                _ => Err(PlatformError {
+                    code: "hotspot:source_profile_ambiguous",
+                    os_code: None,
+                }),
+            }
+        })?;
         profiles
             .iter()
             .find(|profile| profile.descriptor.ordinal == ordinal)

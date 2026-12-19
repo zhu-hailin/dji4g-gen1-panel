@@ -285,10 +285,10 @@ fn render_action_button(
         })
         .inner;
     ui.separator();
-    if button.clicked() {
-        if let Ok(request) = ControlledRepairRequest::try_from_action(action.action.clone()) {
-            sink.prepare_repair_now(request);
-        }
+    if button.clicked()
+        && let Ok(request) = ControlledRepairRequest::try_from_action(action.action.clone())
+    {
+        sink.prepare_repair_now(request);
     }
 }
 
@@ -368,10 +368,10 @@ fn render_apn_editor(
         button.clone().on_disabled_hover_text(reason.text.clone());
         wrapped_label(ui, meta_text(reason.text));
     }
-    if button.clicked() {
-        if let Ok(request) = request {
-            sink.prepare_repair_now(request);
-        }
+    if button.clicked()
+        && let Ok(request) = request
+    {
+        sink.prepare_repair_now(request);
     }
     button
 }

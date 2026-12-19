@@ -619,10 +619,10 @@ impl PanelApp {
         );
         match action {
             Some(ArchiveAction::SetEnabled(enabled)) => {
-                if self.save_archive_preference(enabled) {
-                    if let Some(archive) = &mut self.archive {
-                        archive.set_enabled(enabled);
-                    }
+                if self.save_archive_preference(enabled)
+                    && let Some(archive) = &mut self.archive
+                {
+                    archive.set_enabled(enabled);
                 }
             }
             Some(ArchiveAction::Clear) => {
@@ -1165,15 +1165,15 @@ impl PanelApp {
     }
 
     fn poll_shell_events(&mut self, ctx: &egui::Context) {
-        if !self.tray_wake_installed {
-            if let Some(tray) = self.tray.as_mut() {
-                let repaint = ctx.clone();
-                tray.set_wake_hook(Arc::new(move || repaint.request_repaint()));
-                // Only mark this installed once a tray actually exists and has been handed the
-                // hook. Setting the flag unconditionally would permanently skip installation if
-                // an update ran before `attach_tray`, silently losing the wake path.
-                self.tray_wake_installed = true;
-            }
+        if !self.tray_wake_installed
+            && let Some(tray) = self.tray.as_mut()
+        {
+            let repaint = ctx.clone();
+            tray.set_wake_hook(Arc::new(move || repaint.request_repaint()));
+            // Only mark this installed once a tray actually exists and has been handed the
+            // hook. Setting the flag unconditionally would permanently skip installation if
+            // an update ran before `attach_tray`, silently losing the wake path.
+            self.tray_wake_installed = true;
         }
 
         let mut activations = Vec::new();
@@ -1243,25 +1243,25 @@ impl PanelApp {
             self.support_report
                 .observe(&previous_snapshot, &self.snapshot);
             self.wireless_history.observe(&self.snapshot);
-            if self.snapshot.sms_send != previous_send {
-                if let Some(send) = &self.snapshot.sms_send {
-                    crate::logging::record_sms_state(send);
-                }
+            if self.snapshot.sms_send != previous_send
+                && let Some(send) = &self.snapshot.sms_send
+            {
+                crate::logging::record_sms_state(send);
             }
             self.language = language_from_code(self.snapshot.settings.language);
             // A rejected command surfaces as one toast per rejection: the controller bumps the
             // feedback sequence, and the panel compares it against the last one it showed.
-            if let Some(feedback) = self.snapshot.feedback.as_ref() {
-                if feedback.seq > self.last_feedback_seq {
-                    self.last_feedback_seq = feedback.seq;
-                    crate::logging::append_event(&format!(
-                        "ui_feedback seq={} code={}",
-                        feedback.seq,
-                        feedback.code.stable().as_str()
-                    ));
-                    let key = crate::localization::failure_text(&feedback.code, self.language).key;
-                    self.show_toast(key);
-                }
+            if let Some(feedback) = self.snapshot.feedback.as_ref()
+                && feedback.seq > self.last_feedback_seq
+            {
+                self.last_feedback_seq = feedback.seq;
+                crate::logging::append_event(&format!(
+                    "ui_feedback seq={} code={}",
+                    feedback.seq,
+                    feedback.code.stable().as_str()
+                ));
+                let key = crate::localization::failure_text(&feedback.code, self.language).key;
+                self.show_toast(key);
             }
             self.service_pending_settings();
             self.update_tray_tooltip();
@@ -1593,10 +1593,10 @@ impl PanelApp {
                 });
                 ctx.request_repaint_after(Duration::from_millis(50));
             } else {
-                if self.update_exit_pending {
-                    if let Some(tray) = self.tray.as_mut() {
-                        tray.acknowledge_exit();
-                    }
+                if self.update_exit_pending
+                    && let Some(tray) = self.tray.as_mut()
+                {
+                    tray.acknowledge_exit();
                 }
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
@@ -2440,13 +2440,12 @@ fn wait_for_prepared_plan(
     loop {
         if snapshot_rx.has_changed() {
             let snapshot = snapshot_rx.borrow_and_update();
-            if let Some(prepared) = snapshot.prepared_action.as_ref() {
-                if prepared.action == tag
-                    && Some(prepared.id) != previous_plan
-                    && matches!(prepared.state, PreparedActionState::AwaitingConfirmation)
-                {
-                    return Some(prepared.id);
-                }
+            if let Some(prepared) = snapshot.prepared_action.as_ref()
+                && prepared.action == tag
+                && Some(prepared.id) != previous_plan
+                && matches!(prepared.state, PreparedActionState::AwaitingConfirmation)
+            {
+                return Some(prepared.id);
             }
         }
         if snapshot_rx.is_closed() || std::time::Instant::now() >= deadline {
@@ -2484,10 +2483,10 @@ impl AvailabilityNotifier {
         if first || !changed || window_visible {
             return None;
         }
-        if let Some((_, at)) = self.last_notified {
-            if now.duration_since(at).unwrap_or_default() < AVAILABILITY_BALLOON_COOLDOWN {
-                return None;
-            }
+        if let Some((_, at)) = self.last_notified
+            && now.duration_since(at).unwrap_or_default() < AVAILABILITY_BALLOON_COOLDOWN
+        {
+            return None;
         }
         self.last_notified = Some((availability, now));
         Some(availability)

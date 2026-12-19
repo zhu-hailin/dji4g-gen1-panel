@@ -278,16 +278,15 @@ pub(crate) fn render(
                     crate::localization::TextKey::WirelessSampleWaiting,
                 )
             }));
-            if let Some(cell) = cell {
-                if ui
+            if let Some(cell) = cell
+                && ui
                     .button(t(
                         language,
                         crate::localization::TextKey::WirelessCopySummary,
                     ))
                     .clicked()
-                {
-                    ui.ctx().copy_text(summary(cell, language));
-                }
+            {
+                ui.ctx().copy_text(summary(cell, language));
             }
         });
         let Some(cell) = cell else {

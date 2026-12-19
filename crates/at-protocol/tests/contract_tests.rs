@@ -133,7 +133,28 @@ fn at_csv_handles_commas_empties_and_escaped_quotes() {
 }
 
 #[test]
-fn iccid_is_digits_only_and_rejects_other_shapes() {
+fn iccid_accepts_observed_quectel_format_without_losing_identity() {
+    for line in [
+        "+QCCID: 898601F23456F7890123",
+        "+QCCID: \"898601f23456f7890123\"",
+    ] {
+        assert_eq!(
+            parse_iccid_line(line).as_deref(),
+            Some("898601F23456F7890123")
+        );
+    }
+    for invalid in [
+        "898601A23456F7890123",
+        "FFFFFFFFFFFFFFFFFFFF",
+        "898601F23456F789012",
+        "89860F123456F7890123",
+    ] {
+        assert!(parse_iccid_line(&format!("+QCCID: {invalid}")).is_none());
+    }
+}
+
+#[test]
+fn iccid_accepts_decimal_and_rejects_malformed_responses() {
     assert_eq!(
         parse_iccid_line("+QCCID: \"89860123456789012345\"").as_deref(),
         Some("89860123456789012345")

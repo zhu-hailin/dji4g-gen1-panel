@@ -37,10 +37,10 @@ pub(crate) fn append_event(event: &str) {
         .get()
         .and_then(|slot| slot.lock().ok())
         .and_then(|slot| slot.as_ref().and_then(std::sync::Weak::upgrade));
-    if let Some(writer) = writer {
-        if let Ok(mut writer) = writer.lock() {
-            let _ = writer.append(event);
-        }
+    if let Some(writer) = writer
+        && let Ok(mut writer) = writer.lock()
+    {
+        let _ = writer.append(event);
     }
 }
 

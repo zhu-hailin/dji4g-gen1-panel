@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$DryRun,
+    [switch]$Tauri,
     [string]$OutputDirectory,
     [switch]$Sign,
     [string]$CertificateThumbprint
@@ -85,7 +86,8 @@ function Assert-MsixAssets([string] $root) {
 
 $repoRoot = Get-RepositoryRoot
 $manifest = Join-Path $repoRoot 'packaging\msix\Package.appxmanifest'
-$panelExe = Join-Path $repoRoot 'target\x86_64-pc-windows-msvc\release\dji4g-panel.exe'
+$panelPackage = if ($Tauri) { 'dji4g-tauri' } else { 'dji4g-panel' }
+$panelExe = Join-Path $repoRoot "target\x86_64-pc-windows-msvc\release\$panelPackage.exe"
 $helperExe = Join-Path $repoRoot 'target\x86_64-pc-windows-msvc\release\dji4g-helper.exe'
 $makeAppx = Find-KitTool 'makeappx.exe'
 $signTool = Find-KitTool 'signtool.exe'
@@ -139,7 +141,9 @@ if ($null -eq $makeAppx) {
 
 Push-Location $repoRoot
 try {
-    & cargo build --locked --release --target $target -p dji4g-panel -p dji4g-helper
+    $extra = @()
+    if ($Tauri) { $extra = @('--features', 'dji4g-tauri/custom-protocol') }
+    & cargo build --locked --release --target $target -p $panelPackage -p dji4g-helper @extra
 }
 finally {
     Pop-Location

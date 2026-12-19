@@ -267,13 +267,13 @@ impl eframe::App for Acceptance {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             return;
         }
-        if Instant::now() >= self.deadline {
-            if let Err(error) = self.advance(ctx) {
-                self.capture("failed-before-fix");
-                *self.result.lock().unwrap() = Err(error);
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                self.step = 99;
-            }
+        if Instant::now() >= self.deadline
+            && let Err(error) = self.advance(ctx)
+        {
+            self.capture("failed-before-fix");
+            *self.result.lock().unwrap() = Err(error);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            self.step = 99;
         }
         ctx.request_repaint_after(Duration::from_millis(30));
     }
