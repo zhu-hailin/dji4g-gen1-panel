@@ -20,10 +20,7 @@ version = 2
 yanked = "deny"
 # No blanket ignores. Any RUSTSEC advisory that fires must be triaged and either fixed or
 # explicitly ignored here with a written justification.
-# Development-only review: informational unmaintained notice, no patched release.
-# Fixed system/bundled font inputs; no downloaded or user-selected fonts.
-# Reassess by 2026-12-31 or before adding font import. See docs/DEPENDENCY_REVIEW.md.
-ignore = ["RUSTSEC-2026-0192"]
+ignore = []
 
 [licenses]
 version = 2

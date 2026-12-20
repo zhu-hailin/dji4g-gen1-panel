@@ -639,10 +639,10 @@ impl ProductionDeviceTools {
         {
             return Ok(context_changed_receipt(&request));
         }
-        if let Some(known) = target.at_port() {
-            if request.context.at_port != known {
-                return Ok(context_changed_receipt(&request));
-            }
+        if let Some(known) = target.at_port()
+            && request.context.at_port != known
+        {
+            return Ok(context_changed_receipt(&request));
         }
         let started = std::time::Instant::now();
         let wire = match &request.operation {

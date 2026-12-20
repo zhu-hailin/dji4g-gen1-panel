@@ -746,13 +746,19 @@ pub fn parse_cnum_lines(lines: &[&str]) -> Result<dji4g_domain::NumberLookup, Cn
     })
 }
 
-/// Parse the raw ICCID from a `+QCCID:` response line (digits only, 6–32 characters). Masking
-/// and fingerprinting happen at the domain boundary.
-///
-/// 长度与纯数字约束为候选形态，待实机确认；不符合即整体拒绝，绝不猜测。
+/// Preserve the full identifier for SIM fingerprinting, including the two
+/// embedded F characters observed in 20-character Quectel responses.
 pub fn parse_iccid_line(line: &str) -> Option<String> {
     let payload = nonempty_payload(line, "+QCCID:")?;
     let value = unquote(payload);
+    let embedded_f = value.len() == 20
+        && value.bytes().enumerate().all(|(index, byte)| match index {
+            6 | 12 => matches!(byte, b'F' | b'f'),
+            _ => byte.is_ascii_digit(),
+        });
+    if embedded_f {
+        return Some(value.to_ascii_uppercase());
+    }
     if !(6..=32).contains(&value.len()) || !value.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }

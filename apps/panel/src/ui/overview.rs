@@ -470,10 +470,11 @@ fn serving_cell_text(cell: &dji4g_domain::ServingCell, language: Language) -> St
     {
         parts.push(phrase);
     }
-    if let (Some(mcc), Some(mnc)) = (cell.mcc.as_deref(), cell.mnc.as_deref()) {
-        if !mcc.is_empty() && !mnc.is_empty() {
-            parts.push(format!("PLMN {mcc}-{mnc}"));
-        }
+    if let (Some(mcc), Some(mnc)) = (cell.mcc.as_deref(), cell.mnc.as_deref())
+        && !mcc.is_empty()
+        && !mnc.is_empty()
+    {
+        parts.push(format!("PLMN {mcc}-{mnc}"));
     }
     if let Some(cell_id) = cell.cell_id {
         parts.push(format!("Cell {cell_id:08X}"));
@@ -1048,10 +1049,10 @@ fn render_temperature_section(
     // An answer this build could not read is described by its own bytes: the raw `+QTEMP:` line
     // stays on screen below the classified note.  A parsed reading keeps it on the row's hover
     // instead, so device chatter never becomes page furniture.
-    if vm.temperature_celsius.is_none() {
-        if let Some(raw) = &vm.temperature_raw {
-            wrapped_label(ui, meta_text(raw.clone()));
-        }
+    if vm.temperature_celsius.is_none()
+        && let Some(raw) = &vm.temperature_raw
+    {
+        wrapped_label(ui, meta_text(raw.clone()));
     }
 }
 
@@ -1222,11 +1223,11 @@ fn render_phone_number_value(
             } else {
                 TextKey::ButtonCopy
             };
-            if super::components::plain_button(ui, copied_label.to_string(language)).clicked() {
-                if let Some(numbers) = &plain {
-                    ui.ctx().copy_text(numbers.join("\n"));
-                    mark_copied(ui, copy_id);
-                }
+            if super::components::plain_button(ui, copied_label.to_string(language)).clicked()
+                && let Some(numbers) = &plain
+            {
+                ui.ctx().copy_text(numbers.join("\n"));
+                mark_copied(ui, copy_id);
             }
         });
     });

@@ -285,7 +285,11 @@ impl ToolResponseParser {
                 final_code,
             }));
         }
-        if is_known_urc(line) {
+        // QENG also carries unsolicited reports. Only accept a validated serving-cell
+        // response when this transaction requested that exact measurement.
+        let serving_reply = self.expected_prefix == Some("+QENG:")
+            && crate::parser::parse_serving_cell_line(line).is_some();
+        if !serving_reply && is_known_urc(line) {
             // Kept for the transcript, never counted as this command's answer.
             self.urc_lines.push(line.to_owned());
             return Ok(None);

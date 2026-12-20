@@ -534,11 +534,9 @@ impl ArchiveStore {
             }
         }
         changed |= self.purge(now);
-        if changed {
-            if let Err(error) = self.save() {
-                self.rows = previous;
-                return Err(error);
-            }
+        if changed && let Err(error) = self.save() {
+            self.rows = previous;
+            return Err(error);
         }
         Ok(())
     }
@@ -582,11 +580,9 @@ impl ArchiveStore {
     fn maintain(&mut self, now: u64) -> Result<bool, &'static str> {
         let previous = self.rows.clone();
         let changed = self.purge(now);
-        if changed {
-            if let Err(error) = self.save() {
-                self.rows = previous;
-                return Err(error);
-            }
+        if changed && let Err(error) = self.save() {
+            self.rows = previous;
+            return Err(error);
         }
         Ok(changed)
     }

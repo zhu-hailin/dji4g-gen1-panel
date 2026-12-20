@@ -1,3 +1,7 @@
+# v0.1.19
+
+The Windows dependency check now runs with no advisory exceptions. The release uses zip 9.10, updated Tokio, URL and serde_json, plus updated font and clipboard dependencies. The historical exception below has been removed from deny.toml.
+
 # Dependency review — 2026-09-15
 
 The Windows CI build, Clippy and full test suite passed. The initial cargo-deny run identified the following release-policy omissions.

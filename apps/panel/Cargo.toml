@@ -3,7 +3,7 @@ name = "dji4g-panel"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-rust-version.workspace = true
+rust-version = "1.89"
 publish = false
 default-run = "dji4g-panel"
 
@@ -29,7 +29,7 @@ reqwest = { version = "0.12", default-features = false, features = ["blocking", 
 tokio = { version = "1.53.1", features = ["rt", "time", "sync"] }
 
 [dev-dependencies]
-zip = { version = "6.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 sha2 = "0.10"
 
 [target.'cfg(windows)'.dev-dependencies]

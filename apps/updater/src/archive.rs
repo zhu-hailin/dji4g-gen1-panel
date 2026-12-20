@@ -140,7 +140,7 @@ pub(crate) fn validate(
     let mut manifest = Vec::new();
     for index in 0..zip.len() {
         let mut entry = zip.by_index(index)?;
-        let name = entry.name().to_owned();
+        let name = entry.name()?.into_owned();
         let mode_type = entry.unix_mode().unwrap_or(0) & 0o170000;
         if !PAYLOAD.contains(&name.as_str())
             || entry.is_dir()

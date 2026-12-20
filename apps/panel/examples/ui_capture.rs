@@ -1317,16 +1317,16 @@ mod capture {
             if mode == "missing-sim" {
                 app.cellular = evidence.app.cellular.clone();
             }
-            if mode == "dns-failed" {
-                if let Some(network) = app.network.as_mut() {
-                    network.bound_dns = BoundDnsStatus::Failed;
-                }
+            if mode == "dns-failed"
+                && let Some(network) = app.network.as_mut()
+            {
+                network.bound_dns = BoundDnsStatus::Failed;
             }
-            if mode == "probe-off" {
-                if let Some(network) = app.network.as_mut() {
-                    network.bound_public = BoundPublicStatus::Incomplete;
-                    network.bound_dns = BoundDnsStatus::Incomplete;
-                }
+            if mode == "probe-off"
+                && let Some(network) = app.network.as_mut()
+            {
+                network.bound_public = BoundPublicStatus::Incomplete;
+                network.bound_dns = BoundDnsStatus::Incomplete;
             }
         }
         if mode.starts_with("send-") {

@@ -23,6 +23,23 @@ fn push_all(parser: &mut ToolResponseParser, chunks: &[&[u8]]) -> Option<ToolRes
 }
 
 #[test]
+fn serving_cell_is_attributed_only_to_the_matching_read() {
+    let bytes = b"+QENG: \"servingcell\",\"NOCONN\",\"LTE\",\"FDD\",460,01,1A2B3C4,123,1650,3,5,5,0ABC,-95,-10,-65,15,20\r\nOK\r\n";
+    for id in [ToolReadId::ServingCell, ToolReadId::SignalQuality] {
+        let mut parser = ToolResponseParser::new(&ToolWireRequest::from_read(id));
+        let result = push_all(&mut parser, &[bytes]).unwrap();
+        assert_eq!(
+            result.lines.len(),
+            usize::from(id == ToolReadId::ServingCell)
+        );
+        assert_eq!(
+            result.urc_lines.len(),
+            usize::from(id != ToolReadId::ServingCell)
+        );
+    }
+}
+
+#[test]
 fn a_whitelisted_read_carries_its_echo_and_its_answer() {
     let request = ToolWireRequest::from_read(ToolReadId::SignalQuality);
     let mut parser = ToolResponseParser::new(&request);

@@ -110,13 +110,13 @@ where
     F: FnMut(&Path) -> Result<Vec<u8>, E>,
 {
     for path in candidates {
-        if let Ok(bytes) = load(path) {
-            if !bytes.is_empty() {
-                return Ok(LoadedCjkFont {
-                    path: path.clone(),
-                    bytes,
-                });
-            }
+        if let Ok(bytes) = load(path)
+            && !bytes.is_empty()
+        {
+            return Ok(LoadedCjkFont {
+                path: path.clone(),
+                bytes,
+            });
         }
     }
     Err(FontInstallError::CjkFontUnavailable)

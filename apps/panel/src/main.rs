@@ -133,14 +133,14 @@ fn main() {
     // replaces, then take it. If the wait fails — it exited and its pid was reused, or it is
     // still busy — the ordinary single-instance path below decides, which at worst activates the
     // running instance instead of starting a second one.
-    if let Some(previous) = startup.restart_after {
-        if let Ok(exe) = std::env::current_exe() {
-            let _ = dji4g_windows_platform::driver_setup::wait_for_panel_exit(
-                previous,
-                &exe,
-                RESTART_HANDOFF_TIMEOUT,
-            );
-        }
+    if let Some(previous) = startup.restart_after
+        && let Ok(exe) = std::env::current_exe()
+    {
+        let _ = dji4g_windows_platform::driver_setup::wait_for_panel_exit(
+            previous,
+            &exe,
+            RESTART_HANDOFF_TIMEOUT,
+        );
     }
 
     let instance = match SingleInstance::acquire() {
